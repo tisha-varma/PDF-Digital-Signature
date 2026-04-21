@@ -12,6 +12,9 @@ A secure, self-contained, browser-based PDF digital signature application using 
 - **Dark/Light Theme:** Fully responsive UI with a built-in dark and light mode toggle.
 - **Portable & Serverless:** A single `index.html` file containing everything. No external dependencies or build steps required.
 
+
+https://github.com/user-attachments/assets/a9d8498a-2e97-4e3e-9a74-9f30b8fa66a4
+
 ## How to Use
 
 ### 1. Key Management (Setup)
@@ -35,10 +38,12 @@ A secure, self-contained, browser-based PDF digital signature application using 
 4. Load the signer's Public Key (`.pub`).
 5. Click "Verify Signature". The tool will indicate whether the signature is valid and the document is authentic.
 
+
 ## Technologies Used
 
 - HTML5
 - CSS3 (Vanilla)
+
 - JavaScript (Web Crypto API)
 
 ## License

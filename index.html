@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Digital Signature Tool</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --error: #ef4444;
+            --panel-bg: rgba(15, 23, 42, 0.4);
+            --item-bg: rgba(0, 0, 0, 0.3);
+            --hover-bg: rgba(255, 255, 255, 0.05);
+            --tab-bg: rgba(15, 23, 42, 0.5);
+            --drop-bg: rgba(0, 0, 0, 0.2);
+            --header-gradient: linear-gradient(to right, #60a5fa, #c084fc);
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f1f5f9;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: rgba(0, 0, 0, 0.1);
+            --success: #059669;
+            --error: #dc2626;
+            --panel-bg: rgba(248, 250, 252, 0.6);
+            --item-bg: rgba(241, 245, 249, 0.8);
+            --hover-bg: rgba(0, 0, 0, 0.05);
+            --tab-bg: rgba(241, 245, 249, 0.7);
+            --drop-bg: rgba(241, 245, 249, 0.5);
+            --header-gradient: linear-gradient(to right, #2563eb, #9333ea);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        .header {
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: var(--header-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: var(--text-muted);
+        }
+
+        /* --- Theme Toggle & Accordion --- */
+        .theme-toggle {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: var(--item-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+        .theme-toggle:hover {
+            background: var(--hover-bg);
+        }
+
+        .accordion {
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .accordion-header {
+            padding: 1rem 2rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: var(--text-main);
+            background: transparent;
+            transition: background 0.2s ease;
+        }
+        .accordion-header:hover {
+            background: var(--hover-bg);
+        }
+        .accordion-content {
+            padding: 0 2rem;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        .accordion-content.expanded {
+            padding: 1.5rem 2rem;
+            max-height: 600px;
+            border-top: 1px solid var(--border);
+            background: var(--item-bg);
+        }
+        .accordion-content h4 {
+            color: var(--text-main);
+            margin-top: 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+        .accordion-content ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .accordion-content li {
+            margin-bottom: 0.25rem;
+        }
+
+        /* --- Existing UI --- */
+        .tabs {
+            display: flex;
+            background: var(--tab-bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab:hover {
+            color: var(--text-main);
+            background: var(--hover-bg);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 2rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background: var(--hover-bg);
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel h3 {
+            margin-bottom: 1rem;
+            color: var(--text-main);
+            font-size: 1.1rem;
+        }
+
+        .key-display {
+            background: var(--item-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            word-break: break-all;
+            margin-bottom: 1rem;
+            max-height: 100px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--drop-bg);
+            margin-bottom: 1.5rem;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .drop-zone p {
+            color: var(--text-muted);
+            margin-top: 1rem;
+        }
+
+        .drop-zone svg {
+            width: 48px;
+            height: 48px;
+            fill: var(--text-muted);
+        }
+
+        .mini-drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--drop-bg);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .mini-drop-zone:hover, .mini-drop-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .file-info {
+            display: none;
+            align-items: center;
+            gap: 1rem;
+            background: var(--item-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+
+        .file-info.active {
+            display: flex;
+        }
+
+        .file-icon {
+            font-size: 2rem;
+        }
+
+        .file-details {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: var(--text-main);
+        }
+
+        .file-size {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .status {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            display: none;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status.active {
+            display: flex;
+        }
+
+        .status.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status.error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--error);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .status.info {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Light/Dark Theme">
+            <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </button>
+
+        <div class="header">
+            <h1>PDF Digital Signature</h1>
+            <p>Securely sign and verify PDFs directly in your browser using RSA-PSS</p>
+        </div>
+
+        <div class="accordion">
+            <div class="accordion-header" onclick="toggleAccordion()">
+                <span>📖 How to Use This Tool</span>
+                <svg id="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+            <div class="accordion-content" id="instructions-content">
+                <h4>1. Key Management (Setup)</h4>
+                <ol>
+                    <li>Click "Generate New Key Pair" to create your cryptographic identity.</li>
+                    <li>Save your <b>Private Key (.key)</b> securely. You need this to sign documents.</li>
+                    <li>Share your <b>Public Key (.pub)</b> with anyone who needs to verify your signatures.</li>
+                </ol>
+                <h4>2. Sign Document (Creator)</h4>
+                <ol>
+                    <li>Go to the "Sign Document" tab and drop a PDF file.</li>
+                    <li>Click "Sign Document". The tool uses your private key to sign it.</li>
+                    <li>Download the resulting <b>.sig</b> file. Send both the PDF and the .sig file to the recipient.</li>
+                </ol>
+                <h4>3. Verify Signature (Recipient)</h4>
+                <ol>
+                    <li>Go to the "Verify Signature" tab.</li>
+                    <li>Load the original PDF, the .sig file, and the signer's Public Key (.pub).</li>
+                    <li>Click "Verify Signature". It will tell you if the document is authentic and untampered.</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('keys')">1. Key Management</div>
+            <div class="tab" onclick="switchTab('sign')">2. Sign Document</div>
+            <div class="tab" onclick="switchTab('verify')">3. Verify Signature</div>
+        </div>
+
+        <!-- TAB 1: KEY MANAGEMENT -->
+        <div id="tab-keys" class="tab-content active">
+            <div class="panel">
+                <h3>Generate Identity</h3>
+                <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.9rem;">
+                    Generate a secure RSA-PSS (2048-bit) key pair. Your keys never leave this browser.
+                </p>
+                <button class="btn" id="btn-generate-keys" onclick="generateKeys()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                    Generate New Key Pair
+                </button>
+                <div id="key-gen-status" class="status info" style="margin-top: 1rem; display: none;">Generating keys... Please wait.</div>
+            </div>
+
+            <div class="panel" id="panel-keys-display" style="display: none;">
+                <h3>Your Keys</h3>
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <span style="font-weight: 500; color: var(--text-main);">Public Key (Share this to let others verify your signature)</span>
+                        <button class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;" onclick="downloadKey('public')">Save .pub</button>
+                    </div>
+                    <div class="key-display" id="display-public-key"></div>
+                </div>
+                
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <span style="font-weight: 500; color: var(--text-main);">Private Key (KEEP SECRET - used for signing)</span>
+                        <button class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;" onclick="downloadKey('private')">Save .key</button>
+                    </div>
+                    <div class="key-display" id="display-private-key"></div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                 <h3>Import Existing Keys</h3>
+                 <div class="flex-row">
+                     <button class="btn btn-outline" onclick="document.getElementById('import-public').click()">Import Public Key (.pub)</button>
+                     <button class="btn btn-outline" onclick="document.getElementById('import-private').click()">Import Private Key (.key)</button>
+                     <input type="file" id="import-public" class="hidden-input" accept=".pub,.pem,.txt" onchange="importKey(event, 'public')">
+                     <input type="file" id="import-private" class="hidden-input" accept=".key,.pem,.txt" onchange="importKey(event, 'private')">
+                 </div>
+                 <div id="import-status" class="status" style="margin-top: 1rem; display: none;"></div>
+            </div>
+        </div>
+
+        <!-- TAB 2: SIGN DOCUMENT -->
+        <div id="tab-sign" class="tab-content">
+            <div class="panel">
+                <h3>Sign PDF File</h3>
+                <div id="sign-drop-zone" class="drop-zone" ondrop="handleDrop(event, 'sign')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" onclick="document.getElementById('file-to-sign').click()">
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v6h6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                    <p>Drag & drop a PDF file here, or click to browse</p>
+                    <input type="file" id="file-to-sign" class="hidden-input" accept="application/pdf" onchange="handleFileSelect(event, 'sign')">
+                </div>
+
+                <div id="sign-file-info" class="file-info">
+                    <div class="file-icon">📄</div>
+                    <div class="file-details">
+                        <div class="file-name" id="sign-filename">filename.pdf</div>
+                        <div class="file-size" id="sign-filesize">0 KB</div>
+                    </div>
+                    <button class="btn" id="btn-sign" onclick="signDocument()">Sign Document</button>
+                </div>
+                
+                <div id="sign-status" class="status"></div>
+                
+                <div id="signature-result" class="panel" style="display: none; margin-top: 1.5rem; background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2);">
+                    <h3 style="color: var(--success);">Signature Created!</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">Save this signature file. It is required to verify the document later.</p>
+                    <button class="btn" onclick="downloadSignature()">Download .sig file</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: VERIFY DOCUMENT -->
+        <div id="tab-verify" class="tab-content">
+             <div class="panel">
+                <h3>1. Select Original PDF</h3>
+                <div id="verify-pdf-drop" class="mini-drop-zone" ondrop="handleVerifyDrop(event, 'pdf')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" onclick="document.getElementById('verify-pdf-file').click()">
+                    <span id="verify-pdf-name" style="color: var(--text-muted); font-size: 0.9rem;">Drag & drop PDF here, or click to browse</span>
+                    <input type="file" id="verify-pdf-file" class="hidden-input" accept="application/pdf" onchange="handleVerifyFileSelect(event, 'pdf')">
+                </div>
+                
+                <h3>2. Select Signature File (.sig)</h3>
+                <div id="verify-sig-drop" class="mini-drop-zone" ondrop="handleVerifyDrop(event, 'sig')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" onclick="document.getElementById('verify-sig-file').click()">
+                    <span id="verify-sig-name" style="color: var(--text-muted); font-size: 0.9rem;">Drag & drop .sig file here, or click to browse</span>
+                    <input type="file" id="verify-sig-file" class="hidden-input" accept=".sig,.txt" onchange="handleVerifyFileSelect(event, 'sig')">
+                </div>
+                
+                <h3>3. Public Key</h3>
+                <div style="margin-bottom: 1rem; color: var(--text-muted); font-size: 0.9rem;">
+                    <span id="verify-key-status">Currently using loaded public key.</span>
+                    <button class="btn btn-outline" style="padding: 0.25rem 0.5rem; font-size: 0.8rem; margin-left: 0.5rem;" onclick="document.getElementById('verify-key-file').click()">Load different key</button>
+                    <input type="file" id="verify-key-file" class="hidden-input" accept=".pub,.pem,.txt" onchange="importKey(event, 'verify')">
+                </div>
+
+                <button class="btn" id="btn-verify" onclick="verifyDocument()" style="width: 100%; justify-content: center;" disabled>Verify Signature</button>
+                
+                <div id="verify-status" class="status"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Theme & UI Logic ---
+        function toggleTheme() {
+            const body = document.documentElement;
+            const currentTheme = body.getAttribute('data-theme') || 'dark';
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            body.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            const icon = document.getElementById('theme-icon');
+            if (newTheme === 'light') {
+                icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+            } else {
+                icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            }
+        }
+
+        function toggleAccordion() {
+            const content = document.getElementById('instructions-content');
+            const icon = document.getElementById('accordion-icon');
+            content.classList.toggle('expanded');
+            if (content.classList.contains('expanded')) {
+                icon.style.transform = 'rotate(180deg)';
+            } else {
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        // Apply saved theme on load
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+            window.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('theme-icon').innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+            });
+        }
+
+        // --- State ---
+        let keyPair = null;
+        let exportedPublicKey = null;
+        let exportedPrivateKey = null;
+        
+        let fileToSign = null;
+        let fileToSignBuffer = null;
+        let generatedSignature = null; // Uint8Array
+        
+        let fileToVerifyBuffer = null;
+        let signatureToVerify = null; // Uint8Array
+        let verifyPublicKey = null; // CryptoKey
+
+        const ALGORITHM = {
+            name: "RSA-PSS",
+            hash: "SHA-256",
+            modulusLength: 2048,
+            publicExponent: new Uint8Array([1, 0, 1])
+        };
+
+        // --- UI Functions ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.currentTarget.classList.add('active');
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            // Clear statuses on switch
+            hideStatus('sign-status');
+            hideStatus('verify-status');
+            document.getElementById('signature-result').style.display = 'none';
+        }
+
+        function showStatus(id, message, type) {
+            const el = document.getElementById(id);
+            el.className = `status active ${type}`;
+            
+            let icon = '';
+            if(type === 'success') icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+            else if(type === 'error') icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+            else icon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+            
+            el.innerHTML = `${icon} ${message}`;
+            el.style.display = 'flex';
+        }
+
+        function hideStatus(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        // --- Utility Functions ---
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            const len = bytes.byteLength;
+            for (let i = 0; i < len; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return window.btoa(binary);
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binary_string = window.atob(base64);
+            const len = binary_string.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary_string.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // --- Crypto Functions ---
+        async function generateKeys() {
+            try {
+                const btn = document.getElementById('btn-generate-keys');
+                btn.disabled = true;
+                showStatus('key-gen-status', 'Generating 2048-bit RSA-PSS keys...', 'info');
+                
+                // Allow UI to update before heavy crypto operation
+                await new Promise(r => setTimeout(r, 50));
+
+                keyPair = await window.crypto.subtle.generateKey(
+                    ALGORITHM,
+                    true, // extractable
+                    ["sign", "verify"]
+                );
+
+                // Export keys for display/download
+                const pubJwk = await window.crypto.subtle.exportKey("jwk", keyPair.publicKey);
+                const privJwk = await window.crypto.subtle.exportKey("jwk", keyPair.privateKey);
+                
+                exportedPublicKey = JSON.stringify(pubJwk, null, 2);
+                exportedPrivateKey = JSON.stringify(privJwk, null, 2);
+                verifyPublicKey = keyPair.publicKey;
+
+                document.getElementById('display-public-key').textContent = exportedPublicKey;
+                document.getElementById('display-private-key').textContent = "PRIVATE KEY HIDDEN FOR SECURITY. DOWNLOAD TO VIEW.";
+                document.getElementById('panel-keys-display').style.display = 'block';
+                document.getElementById('verify-key-status').textContent = "Using newly generated public key.";
+                
+                hideStatus('key-gen-status');
+                
+                // Save to localStorage for convenience
+                localStorage.setItem('rsapub', exportedPublicKey);
+                localStorage.setItem('rsapriv', exportedPrivateKey);
+
+            } catch (err) {
+                console.error(err);
+                showStatus('key-gen-status', 'Error generating keys: ' + err.message, 'error');
+            } finally {
+                document.getElementById('btn-generate-keys').disabled = false;
+            }
+        }
+
+        function downloadKey(type) {
+            const data = type === 'public' ? exportedPublicKey : exportedPrivateKey;
+            if (!data) return;
+            
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `identity.${type === 'public' ? 'pub' : 'key'}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function importKey(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const jwk = JSON.parse(e.target.result);
+                    
+                    const key = await window.crypto.subtle.importKey(
+                        "jwk",
+                        jwk,
+                        ALGORITHM,
+                        true,
+                        type === 'public' || type === 'verify' ? ["verify"] : ["sign"]
+                    );
+
+                    if (type === 'public') {
+                        exportedPublicKey = JSON.stringify(jwk, null, 2);
+                        document.getElementById('display-public-key').textContent = exportedPublicKey;
+                        document.getElementById('panel-keys-display').style.display = 'block';
+                        verifyPublicKey = key;
+                        document.getElementById('verify-key-status').textContent = "Using imported public key.";
+                        showStatus('import-status', 'Public key imported successfully', 'success');
+                        localStorage.setItem('rsapub', exportedPublicKey);
+                    } else if (type === 'private') {
+                        exportedPrivateKey = JSON.stringify(jwk, null, 2);
+                        document.getElementById('display-private-key').textContent = "PRIVATE KEY HIDDEN FOR SECURITY. DOWNLOAD TO VIEW.";
+                        document.getElementById('panel-keys-display').style.display = 'block';
+                        keyPair = { ...keyPair, privateKey: key }; // Update private key
+                        showStatus('import-status', 'Private key imported successfully', 'success');
+                        localStorage.setItem('rsapriv', exportedPrivateKey);
+                    } else if (type === 'verify') {
+                         verifyPublicKey = key;
+                         document.getElementById('verify-key-status').textContent = "Loaded external public key for verification.";
+                    }
+                    
+                    checkVerifyReady();
+                    setTimeout(() => hideStatus('import-status'), 3000);
+
+                } catch (err) {
+                    console.error(err);
+                    if(type==='verify') showStatus('verify-status', 'Invalid key file format', 'error');
+                    else showStatus('import-status', 'Invalid key format. Must be JSON JWK format.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // Reset input
+        }
+
+        // --- Sign Functions ---
+        function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('dragover'); }
+        function handleDragLeave(e) { e.preventDefault(); e.currentTarget.classList.remove('dragover'); }
+        function handleDrop(e, type) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if(type === 'sign') processFileForSigning(file);
+        }
+        function handleFileSelect(e, type) {
+            const file = e.target.files[0];
+            if(type === 'sign') processFileForSigning(file);
+        }
+
+        function processFileForSigning(file) {
+            if (!file) return;
+            if (file.type !== "application/pdf" && !file.name.endsWith('.pdf')) {
+                showStatus('sign-status', 'Please select a PDF file', 'error');
+                return;
+            }
+
+            fileToSign = file;
+            document.getElementById('sign-filename').textContent = file.name;
+            document.getElementById('sign-filesize').textContent = formatBytes(file.size);
+            document.getElementById('sign-file-info').classList.add('active');
+            hideStatus('sign-status');
+            document.getElementById('signature-result').style.display = 'none';
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                fileToSignBuffer = e.target.result; // ArrayBuffer
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function signDocument() {
+            if (!fileToSignBuffer) {
+                showStatus('sign-status', 'Please select a file to sign', 'error');
+                return;
+            }
+
+            let privKey = keyPair?.privateKey;
+            
+            // Try loading from localStorage if not in memory
+            if (!privKey && localStorage.getItem('rsapriv')) {
+                 try {
+                    const jwk = JSON.parse(localStorage.getItem('rsapriv'));
+                    privKey = await window.crypto.subtle.importKey("jwk", jwk, ALGORITHM, true, ["sign"]);
+                 } catch(e) {}
+            }
+
+            if (!privKey) {
+                showStatus('sign-status', 'No private key available. Go to Key Management to generate or import one.', 'error');
+                return;
+            }
+
+            try {
+                showStatus('sign-status', 'Signing document...', 'info');
+                document.getElementById('btn-sign').disabled = true;
+
+                // Sign the raw ArrayBuffer of the PDF
+                const signature = await window.crypto.subtle.sign(
+                    { name: "RSA-PSS", saltLength: 32 },
+                    privKey,
+                    fileToSignBuffer
+                );
+
+                generatedSignature = new Uint8Array(signature);
+                
+                hideStatus('sign-status');
+                document.getElementById('signature-result').style.display = 'block';
+
+            } catch (err) {
+                console.error(err);
+                showStatus('sign-status', 'Signing failed: ' + err.message, 'error');
+            } finally {
+                document.getElementById('btn-sign').disabled = false;
+            }
+        }
+
+        function downloadSignature() {
+            if (!generatedSignature || !fileToSign) return;
+            
+            // Convert signature to Base64 for easier handling as a text file
+            const b64 = arrayBufferToBase64(generatedSignature.buffer);
+            
+            // Create a structured payload (could include timestamp, etc.)
+            const payload = {
+                filename: fileToSign.name,
+                algorithm: "RSA-PSS-SHA256",
+                timestamp: new Date().toISOString(),
+                signatureBase64: b64
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${fileToSign.name}.sig`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- Verify Functions ---
+        function handleVerifyDrop(e, type) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (!file) return;
+
+            // Mock the event object for handleVerifyFileSelect
+            handleVerifyFileSelect({ target: { files: [file] } }, type);
+        }
+
+        function handleVerifyFileSelect(e, type) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (type === 'pdf') {
+                document.getElementById('verify-pdf-name').textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    fileToVerifyBuffer = e.target.result;
+                    checkVerifyReady();
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (type === 'sig') {
+                document.getElementById('verify-sig-name').textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const payload = JSON.parse(e.target.result);
+                        if (!payload.signatureBase64) throw new Error("Invalid signature file format");
+                        signatureToVerify = base64ToArrayBuffer(payload.signatureBase64);
+                        checkVerifyReady();
+                    } catch(err) {
+                        showStatus('verify-status', 'Invalid signature file. Must be a .sig JSON file generated by this tool.', 'error');
+                        signatureToVerify = null;
+                        checkVerifyReady();
+                    }
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function checkVerifyReady() {
+            const btn = document.getElementById('btn-verify');
+            
+            // Try loading pub key from memory or storage
+            if(!verifyPublicKey && localStorage.getItem('rsapub')) {
+                 try {
+                    const jwk = JSON.parse(localStorage.getItem('rsapub'));
+                    window.crypto.subtle.importKey("jwk", jwk, ALGORITHM, true, ["verify"])
+                        .then(k => { verifyPublicKey = k; checkVerifyReady(); });
+                    return;
+                 } catch(e) {}
+            }
+
+            if (fileToVerifyBuffer && signatureToVerify && verifyPublicKey) {
+                btn.disabled = false;
+            } else {
+                btn.disabled = true;
+            }
+        }
+
+        async function verifyDocument() {
+            if (!fileToVerifyBuffer || !signatureToVerify || !verifyPublicKey) return;
+
+            const btn = document.getElementById('btn-verify');
+            btn.disabled = true;
+            showStatus('verify-status', 'Verifying signature...', 'info');
+
+            try {
+                const isValid = await window.crypto.subtle.verify(
+                    { name: "RSA-PSS", saltLength: 32 },
+                    verifyPublicKey,
+                    signatureToVerify,
+                    fileToVerifyBuffer
+                );
+
+                if (isValid) {
+                    showStatus('verify-status', 'VALID SIGNATURE. The document is authentic and has not been tampered with.', 'success');
+                } else {
+                    showStatus('verify-status', 'INVALID SIGNATURE. The document may have been modified or the wrong key was used.', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showStatus('verify-status', 'Verification error: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Initialize: Load keys from local storage if they exist
+        window.onload = async () => {
+            if(localStorage.getItem('rsapub') && localStorage.getItem('rsapriv')) {
+                 try {
+                     const pubJwk = JSON.parse(localStorage.getItem('rsapub'));
+                     exportedPublicKey = localStorage.getItem('rsapub');
+                     exportedPrivateKey = localStorage.getItem('rsapriv');
+                     
+                     document.getElementById('display-public-key').textContent = exportedPublicKey;
+                     document.getElementById('display-private-key').textContent = "PRIVATE KEY HIDDEN FOR SECURITY. DOWNLOAD TO VIEW.";
+                     document.getElementById('panel-keys-display').style.display = 'block';
+                     
+                     verifyPublicKey = await window.crypto.subtle.importKey("jwk", pubJwk, ALGORITHM, true, ["verify"]);
+                     
+                     // Also try to load private key into keyPair
+                     const privJwk = JSON.parse(localStorage.getItem('rsapriv'));
+                     const privKey = await window.crypto.subtle.importKey("jwk", privJwk, ALGORITHM, true, ["sign"]);
+                     keyPair = { publicKey: verifyPublicKey, privateKey: privKey };
+                     
+                 } catch(e) {
+                     console.log("Failed to load saved keys", e);
+                 }
+            }
+        };
+
+    </script>
+</body>
+</html>
